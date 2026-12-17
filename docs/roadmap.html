@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform Archipelago: the 18-day roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rowdies:wght@400;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sea: #7cc4cf; --shallow: #a6dde0; --sand: #f2dfae; --ink: #1d3b4a; --paper: #fffaf0;
+  --accent: #c43d1a; --muted: #2a6378; --gold: #f9c74f;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --display: 'Rowdies', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink); font: 16px/1.5 'Nunito', system-ui, sans-serif;
+  background: var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44'%3E%3Cg fill='none' stroke='%23e9f7f8' stroke-width='2' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M6 14q6-6 12 0t12 0'/%3E%3Cpath d='M38 34q6-6 12 0t12 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.hero { max-width: 1240px; margin: 0 auto; padding: 56px 24px 8px; }
+.hero h1 { margin: 0; font: 700 clamp(36px, 6vw, 64px)/1 var(--display); }
+.lede { max-width: 60ch; margin: 14px 0 0; font-size: 18px; font-weight: 600; }
+.progress { margin: 14px 0 0; font-weight: 800; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 20px; margin: 14px 0 0; padding: 0; font-size: 14px; font-weight: 700; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--paper); }
+.dot.done { background: var(--ink); }
+.dot.now { box-shadow: 0 0 0 3px var(--accent); }
+.pill { padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--paper); font-size: 13px; font-weight: 800; white-space: nowrap; }
+
+.voyage { display: grid; grid-template-columns: minmax(0, 800px) 360px; justify-content: center; align-items: start; gap: 48px; max-width: 1240px; margin: 0 auto; padding: 24px 24px 120px; }
+.map { position: relative; width: 100%; aspect-ratio: 800 / 3020; container-type: inline-size; }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.route-faint { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 1 10; stroke-linecap: round; opacity: .3; vector-effect: non-scaling-stroke; }
+.route { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 10 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.draw { animation: draw 3s var(--ease-in-out) .2s both; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+.isle, .label, .here { position: absolute; pointer-events: none; }
+.isle { left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%); font: 700 18px/1 var(--display); white-space: nowrap; }
+.isle, .label { text-shadow: 0 0 4px var(--paper), 0 0 10px var(--paper); }
+.label { top: calc(var(--y) * 1%); transform: translateY(-50%); width: 150px; font-size: 14px; font-weight: 800; line-height: 1.2; }
+.label.r { left: calc(var(--x) * 1% + 30px); }
+.label.l { right: calc(100% - var(--x) * 1% + 30px); text-align: right; }
+.here { left: calc(var(--x) * 1%); top: calc(var(--y) * 1% - 52px); transform: translateX(-50%); }
+@container (max-width: 560px) { .label, .here { display: none; } }
+
+.stop {
+  position: absolute; left: calc(var(--x) * 1% - 22px); top: calc(var(--y) * 1% - 22px);
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 3px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 var(--ink);
+  font: 400 17px/1 var(--display);
+  transition: transform .16s var(--ease-out), background-color .16s ease, color .16s ease;
+  animation: pop .3s var(--ease-out) backwards; animation-delay: calc(var(--i) * 60ms + 200ms);
+}
+.stop.done { background: var(--ink); color: var(--paper); }
+.stop.treasure { background: var(--gold); }
+.stop[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+.stop[aria-current="step"] { box-shadow: 0 3px 0 var(--ink), 0 0 0 7px var(--accent); }
+.stop:active { transform: scale(.96); }
+.stop:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .stop:hover { transform: scale(1.08); } }
+@keyframes pop { from { opacity: 0; transform: scale(.9); } }
+
+.card {
+  position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto;
+  display: flex; flex-direction: column; gap: 14px; padding: 26px 28px;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink);
+}
+.card-body { display: flex; flex-direction: column; gap: 14px; }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-right: 40px; }
+.chip { padding: 4px 12px; border-radius: 999px; border: 2px solid var(--ink); font-size: 14px; font-weight: 800; }
+.status { font-size: 14px; font-weight: 800; color: var(--muted); }
+.day { margin: 0; font: 400 44px/1 var(--display); }
+.card h2 { margin: 0; font: 400 24px/1.15 var(--display); }
+.card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: var(--muted); }
+.card p { margin: 0; }
+.nav { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+.nav button { flex: 1; min-height: 46px; border-radius: 12px; border: 3px solid var(--ink); font: 800 15px 'Nunito', system-ui, sans-serif; cursor: pointer; transition: transform .12s var(--ease-out); }
+.nav button:active { transform: scale(.97); }
+.nav button:disabled { opacity: .4; cursor: default; transform: none; }
+.nav button:focus-visible, .close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.prev { background: var(--paper); color: var(--ink); }
+.next { background: var(--ink); color: var(--paper); }
+.close { display: none; position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; place-items: center; padding: 0; border: none; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+
+/* Phone: the card becomes a bottom sheet. */
+@media (max-width: 899px) {
+  .voyage { grid-template-columns: minmax(0, 1fr); padding-bottom: 45vh; }
+  .card {
+    position: fixed; z-index: 10; left: 12px; right: 12px; bottom: 12px; top: auto;
+    max-height: 72vh; max-height: 72dvh; padding-bottom: calc(26px + env(safe-area-inset-bottom));
+    transform: translateY(calc(100% + 24px)); visibility: hidden;
+    transition: transform .4s var(--ease-drawer), visibility 0s .4s;
+  }
+  .card.open { transform: none; visibility: visible; transition: transform .4s var(--ease-drawer), visibility 0s; }
+  .close { display: grid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw, .stop { animation: none; }
+  .stop, .stop:hover, .stop:active, .nav button:active { transform: none; }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .card { transform: none; opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
+  .card.open { opacity: 1; transition: opacity .2s ease, visibility 0s; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>Terraform Archipelago</h1>
+  <p class="lede">Eighteen days from Terraform basics to a DevOps job offer, built on AWS in <span style="white-space: nowrap">il-central-1</span>. Click any stop to see what you'll learn there and what you take away.</p>
+  <p class="progress" id="progress"></p>
+  <ul class="legend">
+    <li><span class="dot done"></span>Done</li>
+    <li><span class="dot now"></span>You are here</li>
+    <li><span class="dot"></span>Ahead</li>
+  </ul>
+</header>
+
+<main class="voyage">
+  <section class="map" id="map" aria-label="Route map, one stop per day">
+    <svg viewBox="0 0 800 3020" aria-hidden="true">
+      <defs>
+        <mask id="route-mask" maskUnits="userSpaceOnUse" x="-50" y="-50" width="900" height="3120">
+          <path class="draw" id="route-reveal" pathLength="1" fill="none" stroke="#fff" stroke-width="24" stroke-dasharray="1 1"></path>
+        </mask>
+      </defs>
+      <g id="isles"></g>
+      <!-- ponytail: peak is placed for the current layout constants; move it if they change -->
+      <path d="M370 2025 L410 1955 L450 2025Z" fill="#8d8780" stroke="#1d3b4a" stroke-width="3" stroke-linejoin="round"></path>
+      <path d="M397 1978 L410 1955 L423 1978 L417 1974 L410 1981 L403 1974Z" fill="#fffaf0"></path>
+      <path class="route-faint" id="route-faint"></path>
+      <path class="route" id="route" mask="url(#route-mask)"></path>
+      <g id="ship">
+        <g transform="scale(1.3) translate(-23 -37)" fill="#fffaf0" stroke="#1d3b4a" stroke-width="2" stroke-linejoin="round">
+          <path d="M6 29h34l-6 9H12z"></path><path d="M23 5v24"></path>
+          <path d="M23 7c8 3 11 10 11 18H23z"></path><path d="M23 11c-6 3-9 8-9 14h9z"></path>
+          <path d="M23 5l7 2-7 2" fill="#c43d1a"></path>
+        </g>
+      </g>
+    </svg>
+  </section>
+
+  <aside class="card" id="card" aria-labelledby="card-title">
+    <button class="close" id="close" aria-label="Close card">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"></path></svg>
+    </button>
+    <div class="card-body" id="card-body" aria-live="polite">
+      <div class="chip-row"><span class="chip" id="card-isle"></span><span class="status" id="card-status"></span></div>
+      <p class="day" id="card-day"></p>
+      <h2 id="card-title"></h2>
+      <div><h3>What you'll learn</h3><p id="card-learn"></p></div>
+      <div><h3>What you take away</h3><p id="card-take"></p></div>
+    </div>
+    <div class="nav">
+      <button class="prev" id="prev">Previous</button>
+      <button class="next" id="next">Next stop</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+// Bump this after finishing a day: earlier days show as done, this one as "You are here".
+const CURRENT_DAY = 0;
+
+const PHASES = [
+  { name: 'Base Camp', land: '#8cbf6e', chip: '#f2dfae' },
+  { name: 'The Foundation Isles', land: '#8cbf6e', chip: '#bfe3a5' },
+  { name: 'Harbour of Teams', land: '#8cbf6e', chip: '#a6dde0' },
+  { name: 'Mount EKS', land: '#b7aea3', chip: '#d9d3cc' },
+  { name: 'Production Reef', land: '#f4a28c', chip: '#f7c6b5' },
+  { name: 'The treasure', land: '#f2dfae', chip: '#f9c74f' }
+];
+
+// p = phase, s = map label, t = title, l = what you'll learn, k = what you take away
+const STOPS = [
+  { p: 0, s: 'Basics', t: 'Basics check', l: 'Init, plan, apply and destroy with cheap resources: an S3 bucket, a security group, a small EC2 instance and a local module. You fill the gaps and run small experiments to see how Terraform reacts.', k: 'An honest baseline. Anything shaky goes into NOTES.md, so the next 18 days aim at your real gaps.' },
+  { p: 1, s: 'Safety nets', t: 'Safety nets', l: 'Make the repo public and push the first commit safely. Budget alarms in Terraform, pre-commit with fmt, validate, tflint and a secret scan, and the account ID read from a data source.', k: 'A public repo you can show recruiters, with guards that stop a leaked key or a surprise bill.' },
+  { p: 1, s: 'Remote state', t: 'Remote state', l: 'Move state to S3 with native locking, versioning and encryption. Migrate the bootstrap state and solve the bucket-or-state-first puzzle.', k: 'You know where state lives, why it locks, and how to clear a stuck lock without panic.' },
+  { p: 1, s: 'VPC v1', t: 'AWS networking and VPC v1', l: 'Wire AWS networking by hand: subnets, route tables, an internet gateway and NAT across two availability zones. In HCL: count vs for_each, cidrsubnet, locals and for-expressions.', k: 'A VPC you can explain line by line, and the reason for_each beats count when a list changes.' },
+  { p: 1, s: 'VPC module', t: 'A VPC module from scratch', l: 'Turn the VPC into a module with validated inputs, outputs and a clean file layout. Move the live resources into it with moved blocks.', k: 'A refactor that recreates nothing: the plan shows zero changes, and you can prove it.' },
+  { p: 1, s: 'IAM and ALB', t: 'IAM and load balancers', l: 'IAM roles and trust policies, then an ALB with target groups in front of an Auto Scaling group in private subnets. Security group rules from dynamic blocks.', k: 'You can read a trust policy, trace a request to a private instance, and spot a port open to the world.' },
+  { p: 1, s: 'RDS', t: 'RDS and stateful resources', l: 'Subnet and parameter groups, snapshots, Multi-AZ, lifecycle rules, a password kept in Secrets Manager rather than state, and import blocks.', k: 'The habits that protect data, and a calm way to bring a console change back under Terraform.' },
+  { p: 2, s: 'Multi-env', t: 'Multi-environment', l: 'Split live/dev and live/prod into folders, pin shared modules by git tag and pass outputs between stacks.', k: 'Prod stays stable while dev moves fast, and you can answer folders vs workspaces from experience.' },
+  { p: 2, s: 'Testing', t: 'Testing', l: 'terraform test with mocks as the gate before a module release, plus tflint and checkov in the checks.', k: 'Modules that prove they work before anyone uses them.' },
+  { p: 2, s: 'CI/CD', t: 'CI/CD', l: 'GitHub Actions with an OIDC role and no static keys: the plan posted on the PR, apply on merge with approval, and an infracost comment.', k: 'A pipeline that shows every change and its cost before it ships, and stops a destructive plan.' },
+  { p: 2, s: 'Terragrunt, mock 1', t: 'Terragrunt and mock interview 1', l: 'Port dev and prod to Terragrunt with root.hcl, dependency blocks and run --all. Then the first full mock interview.', k: 'A grounded opinion on when Terragrunt pays off, and a list of what to sharpen before EKS.' },
+  { p: 3, s: 'EKS cluster', t: 'An EKS cluster', l: 'A cluster from the community module, reading its source as you go: control plane vs data plane, access entries, a managed node group and add-ons.', k: 'A running cluster you understand from the inside, and the way back in when you lock yourself out.' },
+  { p: 3, s: 'Argo CD', t: 'Argo CD from zero', l: 'Terraform installs Argo CD once. Then Applications, sync policies, app-of-apps and ApplicationSets take over the cluster.', k: 'A working GitOps loop, and why Argo CD undoes manual changes.' },
+  { p: 3, s: 'Argo handoff', t: 'The Terraform to Argo handoff', l: 'Pod Identity roles in Terraform. The load balancer controller, metrics-server and a sample app behind an ALB, all delivered by Argo CD.', k: 'A clear line between what Terraform owns and what Argo CD owns, so they never fight.' },
+  { p: 3, s: 'Karpenter', t: 'Karpenter', l: 'The Terraform side of Karpenter (IAM and an SQS interruption queue), NodePools through Argo CD, spot instances and consolidation.', k: 'Nodes that scale and save money on their own, and a cluster that survives a spot interruption.' },
+  { p: 3, s: 'In-place upgrade', t: 'In-place upgrade', l: 'One version up: upgrade insights and deprecated APIs, then the control plane, add-ons and node group, with Karpenter replacing old nodes.', k: 'A repeatable upgrade runbook, and the fix for an add-on that breaks afterwards.' },
+  { p: 3, s: 'Blue/green', t: 'Blue/green upgrade', l: 'A second cluster from the same code, registered in Argo CD. Move the apps, shift traffic and retire the old cluster.', k: 'The safest way to upgrade, a rollback plan, and a strong interview story.' },
+  { p: 4, s: 'State surgery', t: 'State surgery', l: 'state mv and rm, removed blocks, recovering from a half-finished apply, a major provider upgrade, splitting a big state and restoring lost state from S3 versions.', k: 'The confidence to fix broken state in production instead of fearing it.' },
+  { p: 4, s: 'Mock 2, portfolio', t: 'Mock interview 2 and portfolio', l: 'Concepts, a scenario, live HCL and a design question. Then the portfolio README and diagram, and the final teardown check.', k: 'A portfolio repo, and the practice to talk through it under pressure.' },
+  { p: 5, s: 'The offer', t: 'The offer', l: 'Weekly mock interviews and break/fix drills on the code you built, until the interviews come.', k: 'A DevOps role, earned with infrastructure you can show and explain.' }
+];
+
+const W = 800, H = 3020, LAST = STOPS.length - 1, DAYS = LAST - 1;
+const $ = (id) => document.getElementById(id);
+const pct = (v, of) => (v / of * 100).toFixed(3);
+
+// Layout: a serpentine down the sea, with extra water between phases.
+const pts = STOPS.map((d, i) => ({ x: Math.round(400 + 250 * Math.sin(i * 0.85)), y: 200 + i * 110 + d.p * 120 }));
+const start = { x: 190, y: 80 }; // where the ship sets sail
+
+// Catmull-Rom through the points, as cubic Beziers.
+function spline(p, closed) {
+  const n = p.length, f = (v) => v.toFixed(1);
+  const at = (i) => closed ? p[(i + n) % n] : p[Math.max(0, Math.min(n - 1, i))];
+  let d = `M${f(p[0].x)},${f(p[0].y)}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    d += ` C${f(p1.x + (p2.x - p0.x) / 6)},${f(p1.y + (p2.y - p0.y) / 6)} ${f(p2.x - (p3.x - p1.x) / 6)},${f(p2.y - (p3.y - p1.y) / 6)} ${f(p2.x)},${f(p2.y)}`;
+  }
+  return closed ? d + 'Z' : d;
+}
+
+function blob(cx, cy, rx, ry, seed) {
+  const p = [];
+  for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2, j = 1 + 0.06 * Math.sin(k * 2.7 + seed) + 0.03 * Math.cos(k * 5.1 + seed * 2);
+    p.push({ x: cx + Math.cos(a) * rx * j, y: cy + Math.sin(a) * ry * j });
+  }
+  return spline(p, true);
+}
+
+// Islands: one per phase, sized to fit its stops. Shallows, then sand, then land, so no island covers another.
+const map = $('map'), layers = ['', '', ''];
+PHASES.forEach((ph, p) => {
+  const idx = STOPS.map((d, i) => d.p === p ? i : -1).filter((i) => i >= 0);
+  const xs = idx.map((i) => pts[i].x), ys = idx.map((i) => pts[i].y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const tiny = p === PHASES.length - 1;
+  const rx = tiny ? 70 : Math.max((Math.max(...xs) - Math.min(...xs)) / 2 + 90, 110);
+  const ry = tiny ? 50 : Math.max((Math.max(...ys) - Math.min(...ys)) / 2 + 60, 80);
+  layers[0] += `<path d="${blob(cx, cy, rx * 1.2, ry * 1.2, p + 1)}" fill="var(--shallow)"/>`;
+  layers[1] += `<path d="${blob(cx, cy, rx, ry, p + 1)}" fill="var(--sand)" stroke="var(--ink)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+  layers[2] += `<path d="${blob(cx, cy - 4, rx * 0.74, ry * 0.7, p + 4)}" fill="${ph.land}"/>`;
+  // Name sits in the water above the island, nudged away from where the route arrives.
+  // The treasure islet is too small for that, so its name goes underneath.
+  const prev = idx[0] > 0 ? pts[idx[0] - 1] : null, first = pts[idx[0]];
+  const cross = prev ? (prev.x + first.x) / 2 : null;
+  const nx = cross === null || tiny ? cx : Math.max(110, Math.min(690, cross >= 400 ? cross - 170 : cross + 170));
+  const ny = tiny ? cy + ry * 1.06 + 26 : cy - ry * 1.06 - 22;
+  map.insertAdjacentHTML('beforeend', `<span class="isle" style="--x:${pct(nx, W)};--y:${pct(ny, H)}">${ph.name}</span>`);
+});
+$('isles').innerHTML = layers.join('');
+
+const routeD = spline([start, ...pts], false);
+['route', 'route-faint', 'route-reveal'].forEach((id) => $(id).setAttribute('d', routeD));
+
+// Stops, labels and the "You are here" flag.
+const here = Math.min(CURRENT_DAY, LAST);
+const stops = STOPS.map((d, i) => {
+  const { x, y } = pts[i], pos = `--x:${pct(x, W)};--y:${pct(y, H)}`;
+  const b = document.createElement('button');
+  b.className = 'stop' + (i < here ? ' done' : '') + (i === LAST ? ' treasure' : '');
+  b.style.cssText = `${pos};--i:${i}`;
+  b.textContent = i === LAST ? 'X' : i;
+  b.setAttribute('aria-label', i === LAST ? `The treasure: ${d.t}` : `Day ${i}: ${d.t}`);
+  if (i === here) b.setAttribute('aria-current', 'step');
+  b.addEventListener('click', () => select(i, { open: true }));
+  map.append(b);
+  map.insertAdjacentHTML('beforeend', `<span class="label ${x >= 400 ? 'l' : 'r'}" style="${pos}" aria-hidden="true">${d.s}</span>`);
+  return b;
+});
+map.insertAdjacentHTML('beforeend', `<span class="here pill" style="--x:${pct(pts[here].x, W)};--y:${pct(pts[here].y, H)}" aria-hidden="true">You are here</span>`);
+$('progress').textContent = CURRENT_DAY > DAYS ? 'Expedition complete. Go get the offer.' : `You're on day ${CURRENT_DAY} of ${DAYS}: ${STOPS[CURRENT_DAY].t}.`;
+
+// The card: a sticky panel on desktop, a bottom sheet on phones.
+const card = $('card'), body = $('card-body');
+const phone = matchMedia('(max-width: 899px)'), reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let sel = here;
+
+function select(i, { open = false, scroll = false, animate = true } = {}) {
+  sel = Math.max(0, Math.min(LAST, i));
+  const d = STOPS[sel], ph = PHASES[d.p];
+  stops.forEach((b, j) => b.setAttribute('aria-pressed', String(j === sel)));
+  $('card-isle').textContent = ph.name;
+  $('card-isle').style.background = ph.chip;
+  $('card-status').textContent = sel < here ? 'Done' : sel === here ? 'You are here' : 'Ahead';
+  $('card-day').textContent = sel === LAST ? 'Treasure' : `Day ${sel}`;
+  $('card-title').textContent = d.t;
+  $('card-learn').textContent = d.l;
+  $('card-take').textContent = d.k;
+  $('prev').disabled = sel === 0;
+  $('next').disabled = sel === LAST;
+  if (animate) body.animate(
+    reduce.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  if (scroll) {
+    const r = stops[sel].getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top - innerHeight * (phone.matches ? 0.2 : 0.45), behavior: reduce.matches ? 'auto' : 'smooth' });
+  }
+  if (open && phone.matches && !card.classList.contains('open')) {
+    card.classList.add('open');
+    $('close').focus({ preventScroll: true });
+  }
+}
+
+function closeSheet() {
+  if (!card.classList.contains('open')) return;
+  card.classList.remove('open');
+  stops[sel].focus({ preventScroll: true });
+}
+
+$('prev').addEventListener('click', () => select(sel - 1, { scroll: true }));
+$('next').addEventListener('click', () => select(sel + 1, { scroll: true }));
+$('close').addEventListener('click', closeSheet);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+// The ship sails to the point on the route level with the middle of the screen.
+// With reduced motion it stays docked at the current day.
+const route = $('route'), ship = $('ship'), svg = map.querySelector('svg'), len = route.getTotalLength();
+function lengthAtY(y) {
+  let lo = 0, hi = len; // route y only grows, so binary search works
+  for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (route.getPointAtLength(m).y < y) lo = m; else hi = m; }
+  return lo;
+}
+function follow() {
+  ticking = false;
+  const r = svg.getBoundingClientRect();
+  const L = lengthAtY(reduce.matches ? pts[here].y : (innerHeight * 0.5 - r.top) * H / r.height);
+  const a = route.getPointAtLength(L), b = route.getPointAtLength(Math.min(len, L + 4));
+  ship.setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})${b.x < a.x ? ' scale(-1 1)' : ''}`);
+}
+let ticking = false;
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(follow); } }, { passive: true });
+addEventListener('resize', follow);
+reduce.addEventListener('change', follow);
+
+select(here, { animate: false });
+follow();
+</script>
+</body>
+</html>
