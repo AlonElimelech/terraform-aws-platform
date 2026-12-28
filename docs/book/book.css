@@ -19,10 +19,15 @@ a { color: var(--muted); font-weight: 800; }
 .hero p { margin-top: 14px; margin-bottom: 0; font-size: 20px; font-weight: 600; line-height: 1.5; }
 .hero p span { display: block; max-width: 62ch; }
 
+/* Reading position, fixed to the top of the window */
+.bar { position: fixed; z-index: 1; inset: 0 0 auto; height: 6px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.hero .time { font-size: 17px; font-weight: 800; }
+
 .page { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: 60px; max-width: 1068px; margin: 0 auto; padding: 40px 24px 100px; }
 .toc { position: sticky; top: 28px; align-self: start; font-size: 16px; }
-.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.toc a { text-decoration: none; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.toc a { display: block; padding: 4px 0 4px 14px; border-left: 4px solid transparent; text-decoration: none; }
+.toc a[aria-current] { border-left-color: var(--accent); color: var(--accent); }
 .toc a:hover { text-decoration: underline; }
 
 section { margin-bottom: 64px; scroll-margin-top: 24px; }
@@ -55,7 +60,6 @@ summary { padding: 14px 18px; cursor: pointer; font-weight: 800; line-height: 1.
 details[open] > summary { border-bottom: 2.5px solid var(--ink); }
 details > div { padding: 16px 18px 18px; }
 details > div > :last-child { margin-bottom: 0; }
-.revisit { display: inline-block; margin-left: 6px; padding: 0 9px; border-radius: 999px; background: var(--gold); font-size: 14px; }
 .known > summary { background: var(--leaf); border-radius: 11px; }
 .known[open] > summary { border-radius: 11px 11px 0 0; }
 .say { border-radius: 12px; background: var(--shallow); padding: 14px 18px; }
@@ -75,4 +79,4 @@ details > div > :last-child { margin-bottom: 0; }
   .flow li { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-@media print { .toc, .tools, .got, .hero nav { display: none; } .page { display: block; } pre, details { break-inside: avoid; } }
+@media print { .bar, .toc, .tools, .got, .hero nav { display: none; } .page { display: block; } pre, details { break-inside: avoid; } }

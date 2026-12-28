@@ -147,10 +147,10 @@ terraform destroy</code></pre>
 
 <section id="interview">
 <h2>Interview questions</h2>
-<p>Say your answer out loud before you open the card. The ones marked <span class="revisit">Revisit</span> need another round.</p>
+<p>Say your answer out loud before you open the card.</p>
 <div class="tools"><button type="button" id="toggle">Show all answers</button><p id="score" aria-live="polite"></p></div>
 
-<details class="q" id="q1"><summary>1. What does terraform init download and create? What do you commit? <span class="revisit">Revisit</span></summary><div>
+<details class="q" id="q1"><summary>1. What does terraform init download and create? What do you commit?</summary><div>
 <p class="say">"It downloads the providers and modules and configures the backend. It records the exact provider versions in the lock file, which I commit so everyone gets the same ones. I don't commit <code>.terraform</code>, because init can recreate it."</p>
 <p><strong>The trap:</strong> mixing up the lock file and the state file. The lock file has no secrets and belongs in Git. The state may have secrets and does not.</p>
 </div></details>
@@ -165,7 +165,7 @@ terraform destroy</code></pre>
 <p><strong>Extra point:</strong> if the state changed after the plan was saved, Terraform rejects the file as stale.</p>
 </div></details>
 
-<details class="q" id="q4"><summary>4. What does ~&gt; 6.0 allow? How is ~&gt; 6.0.0 different? <span class="revisit">Revisit</span></summary><div>
+<details class="q" id="q4"><summary>4. What does ~&gt; 6.0 allow? How is ~&gt; 6.0.0 different?</summary><div>
 <p class="say">"Only the last number I wrote can increase. <code>~&gt; 6.0</code> allows any 6.x but not 7.0. <code>~&gt; 6.0.0</code> allows only 6.0.x, so 6.1 is rejected."</p>
 <div class="scroll"><table>
 <tr><th>Version</th><th><code>~&gt; 6.0</code></th><th><code>~&gt; 6.0.0</code></th></tr>
@@ -180,7 +180,7 @@ terraform destroy</code></pre>
 <p><strong>Extra point:</strong> destroy never deletes what a data source reads.</p>
 </div></details>
 
-<details class="q" id="q6"><summary>6. Where can a variable's value come from, and which source wins? <span class="revisit">Revisit</span></summary><div>
+<details class="q" id="q6"><summary>6. Where can a variable's value come from, and which source wins?</summary><div>
 <p>Strongest first:</p>
 <ol>
 <li><code>-var</code> and <code>-var-file</code> on the command line</li>
@@ -202,7 +202,7 @@ terraform destroy</code></pre>
 <p class="say">"State maps my code to the real resources and stores their attributes, which can include secrets. With separate local states, a teammate's Terraform wouldn't know my resources exist and would try to create them again. Teams use a remote backend like S3, with locking, encryption and versioning."</p>
 </div></details>
 
-<details class="q" id="q9"><summary>9. Why do production teams almost never run destroy? What prevents an accident? <span class="revisit">Revisit</span></summary><div>
+<details class="q" id="q9"><summary>9. Why do production teams almost never run destroy? What prevents an accident?</summary><div>
 <p class="say">"Production is long-lived, so we remove things through reviewed code changes. I protect it in layers."</p>
 <ul>
 <li><strong>Terraform:</strong> <code>prevent_destroy</code> on critical resources</li>
