@@ -14,8 +14,9 @@ An 18-day program for learning Terraform with AWS in region `il-central-1`, aime
 
 1. Each task is a ticket. The user makes the design call. Claude writes the code, either complete as a PR or as a skeleton with numbered `# TODO n:` gaps for the user to fill. The user reviews, runs it and explains the plan. Claude reviews the result.
 2. Some of Claude's PRs hide one deliberate bug or anti-pattern for the user to catch. Never hint at it before the user's review, and reveal it afterwards.
-3. Every session includes a 20-minute solo exercise without AI and a break/fix drill. It ends with interview questions, `destroy`, and the leftover check from `COSTS.md`.
-4. All materials are written in English.
+3. Every session includes a 20-minute fix-it exercise without AI (broken HCL that the user repairs) and a break/fix drill. It ends with interview questions, `destroy`, and the leftover check from `COSTS.md`.
+4. Every lab has a `README.md`, written before the lab starts. It must be a complete guide the user can follow without Claude: every TODO, command and expected result, with hints and solutions folded in `<details>`.
+5. All materials are written in English.
 
 ## Rules
 

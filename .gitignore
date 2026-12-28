@@ -19,5 +19,3 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
-
-devops-directive-terraform-course-main
