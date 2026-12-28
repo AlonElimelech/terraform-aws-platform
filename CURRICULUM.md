@@ -15,7 +15,7 @@
 | Review your PR like a senior engineer | Claude |
 
 - **Hidden bugs:** some of Claude's PRs contain one deliberate bug or anti-pattern. Your job is to catch it in review, which trains you to review AI-written infrastructure code.
-- **Solo exercise:** 20 minutes a day of writing HCL without AI, because live-coding interview rounds still exist.
+- **Fix-it exercise:** 20 minutes a day of repairing broken HCL without AI. It trains you to review code and find bugs yourself.
 - **Break/fix drill:** Claude breaks the state or the infrastructure and you fix it.
 - **Interview questions:** every lab ends with them. Claude then writes the lab's chapter in `docs/book/`: key ideas, lessons and the questions with answers. Days 10 and 18 are full mock interviews.
 
@@ -24,7 +24,7 @@
 | Min | Block |
 |---|---|
 | 5 | Recap and cost check (is anything still running from last time?) |
-| 20 | Solo exercise (no AI) |
+| 20 | Fix-it exercise (no AI) |
 | 60–75 | Ticket → design call → build or review → apply |
 | 15 | Break/fix drill |
 | 10 | Interview questions |
