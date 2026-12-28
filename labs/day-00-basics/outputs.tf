@@ -3,7 +3,12 @@ output "instance_id" {
   value       = aws_instance.web.id
 }
 
-# TODO 7: output "web_url" whose value is "http://<public IP of aws_instance.web>".
+output "web_url" {
+  description = "URL of the web server."
+  value       = "http://${aws_instance.web.public_ip}"
+}
 
-# TODO 8: output "bucket_arn" that passes through the module's bucket_arn output.
-# Hint: module outputs are read as module.<module name>.<output name>
+output "bucket_arn" {
+  description = "ARN of the S3 bucket."
+  value       = module.artifacts.bucket_arn
+}

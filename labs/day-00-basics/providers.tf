@@ -3,8 +3,8 @@ terraform {
 
   required_providers {
     aws = {
-      source = "hashicorp/aws"
-      # TODO 1: pin the provider so any 6.x release is allowed, but never 7.0.
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
     }
   }
 }

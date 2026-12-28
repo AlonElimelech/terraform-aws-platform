@@ -4,9 +4,9 @@ data "aws_vpc" "default" {
   default = true
 }
 
-# TODO 3: look up the latest Amazon Linux 2023 AMI ID with a data "aws_ssm_parameter".
-#   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-# Then use its value in aws_instance.web below.
+data "aws_ssm_parameter" "al2023_ami" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
 
 # --- Network access ---
 
@@ -16,9 +16,17 @@ resource "aws_security_group" "web" {
   vpc_id      = data.aws_vpc.default.id
 }
 
-# TODO 4: allow HTTP (TCP port 80) from var.my_ip_cidr into the security group above.
-# Use resource "aws_vpc_security_group_ingress_rule" (one rule per resource, the modern style).
-# The egress rule below shows the shape.
+resource "aws_vpc_security_group_ingress_rule" "http" {
+  security_group_id = aws_security_group.web.id
+
+  cidr_ipv4   = var.my_ip_cidr
+  from_port   = 80
+  ip_protocol = "tcp"
+  to_port     = 80
+  tags = {
+    Name = "allow-http-from-my-ip"
+  }
+}
 
 resource "aws_vpc_security_group_egress_rule" "all" {
   security_group_id = aws_security_group.web.id
@@ -29,23 +37,32 @@ resource "aws_vpc_security_group_egress_rule" "all" {
 # --- Compute ---
 
 resource "aws_instance" "web" {
-  ami                    = "TODO-3" # TODO 3: replace with the data source's value
-  instance_type          = var.instance_type
-  vpc_security_group_ids = [aws_security_group.web.id]
+  ami                         = data.aws_ssm_parameter.al2023_ami.value
+  instance_type               = var.instance_type
+  vpc_security_group_ids      = [aws_security_group.web.id]
+  user_data_replace_on_change = true
 
   user_data = <<-EOF
     #!/bin/bash
     dnf install -y nginx
-    echo "<h1>Hello from ${var.name}, managed by Terraform</h1>" > /usr/share/nginx/html/index.html
+    echo "<h1>Hello from ${var.name}, managed by Terraform ! ! </h1>" > /usr/share/nginx/html/index.html
     systemctl enable --now nginx
   EOF
 
   tags = {
     Name = "${var.name}-web"
   }
+
+  # The data source always returns the newest AMI. Without this, a new AWS release
+  # would replace the running server. A server created later still gets the newest one.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 # --- Module: the bucket logic lives in ./modules/bucket and can be reused ---
 
-# TODO 5: call the local module "./modules/bucket" as module "artifacts".
-# Pass it name_prefix = "${var.name}-artifacts-"
+module "artifacts" {
+  source      = "./modules/bucket"
+  name_prefix = "${var.name}-artifacts-"
+}

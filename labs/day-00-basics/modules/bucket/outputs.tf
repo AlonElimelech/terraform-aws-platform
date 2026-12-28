@@ -3,4 +3,7 @@ output "bucket_name" {
   value       = aws_s3_bucket.this.bucket
 }
 
-# TODO 6: add an output "bucket_arn" so callers of this module can use the bucket's ARN.
+output "bucket_arn" {
+  description = "ARN of the bucket."
+  value       = aws_s3_bucket.this.arn
+}

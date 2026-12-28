@@ -15,8 +15,10 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 
-  # TODO 2: add a `validation` block that only allows "t3.micro" or "t3.small"
-  # (a cost guardrail). Hint: contains([...], var.instance_type)
+  validation {
+    condition     = contains(["t3.micro", "t3.small"], var.instance_type)
+    error_message = "instance_type must be either t3.micro or t3.small."
+  }
 }
 
 variable "my_ip_cidr" {
