@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 0: The basics | Terraform Archipelago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rowdies:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body data-day="00">
+<header class="hero">
+  <nav aria-label="Book"><a href="index.html">Contents</a><a href="../roadmap.html">Roadmap</a></nav>
+  <h1>Day 0: The basics</h1>
+  <p><span>A web server, a firewall and a storage bucket, built from code, changed eight ways and then destroyed. This is what it taught.</span></p>
+</header>
+<div class="page">
+<nav class="toc" aria-label="In this chapter"><ol>
+  <li><a href="#built">What we built</a></li>
+  <li><a href="#cycle">The work cycle</a></li>
+  <li><a href="#plan">Reading a plan</a></li>
+  <li><a href="#lessons">Lessons from the lab</a></li>
+  <li><a href="#files">Which file is which</a></li>
+  <li><a href="#commands">Commands</a></li>
+  <li><a href="#interview">Interview questions</a></li>
+</ol></nav>
+<main>
+
+<section id="built">
+<h2>What we built</h2>
+<p>Seven resources. Terraform also read two things that already existed, the default VPC and the latest Amazon Linux image ID. Those are data sources, so they are not counted.</p>
+<div class="scroll"><table>
+<tr><th>Resource</th><th>Its job</th></tr>
+<tr><td>EC2 instance</td><td>Runs the nginx web server</td></tr>
+<tr><td>Security group</td><td>The instance's firewall</td></tr>
+<tr><td>Ingress rule</td><td>Lets one IP address reach port 80</td></tr>
+<tr><td>Egress rule</td><td>Lets the server reach the internet, so it can install nginx</td></tr>
+<tr><td>S3 bucket</td><td>Storage, created by a local module</td></tr>
+<tr><td>Bucket versioning</td><td>Keeps old copies of objects</td></tr>
+<tr><td>Public access block</td><td>Stops the bucket from being exposed</td></tr>
+</table></div>
+</section>
+
+<section id="cycle">
+<h2>The work cycle</h2>
+<ol class="flow">
+  <li><b>init</b><span>Downloads providers, sets up modules and the backend. Run it again after changing a provider version, a module or the backend.</span></li>
+  <li><b>validate</b><span>Checks the code: syntax, names, types. It never looks at your variable values.</span></li>
+  <li><b>plan</b><span>Compares code, state and the real AWS, then shows what would change. Nothing is touched.</span></li>
+  <li><b>apply</b><span>Makes the changes and updates the state.</span></li>
+  <li><b>destroy</b><span>Deletes everything in the state. For labs and temporary environments.</span></li>
+</ol>
+<p class="rule">Editing a file changes nothing in AWS. Only apply does.</p>
+</section>
+
+<section id="plan">
+<h2>Reading a plan</h2>
+<p>Start with the last line, <code>X to add, Y to change, Z to destroy</code>. Then check the symbol next to each resource.</p>
+<div class="scroll"><table>
+<tr><th>Symbol</th><th>Meaning</th><th>Seen in this lab</th></tr>
+<tr><td><code>+</code></td><td>Create</td><td>The first apply</td></tr>
+<tr><td><code>~</code></td><td>Update in place</td><td>A new tag, or a new instance type</td></tr>
+<tr><td><code>-/+</code></td><td>Destroy, then create</td><td>New <code>user_data</code> with the replace flag</td></tr>
+<tr><td><code>+/-</code></td><td>Create, then destroy</td><td>The same change with <code>create_before_destroy</code></td></tr>
+<tr><td><code>-</code></td><td>Destroy</td><td>Cleaning up</td></tr>
+</table></div>
+<p><code>(known after apply)</code> marks values that AWS generates when it creates the resource, such as an instance ID or a public IP. Anything built from them, like the site's URL, is unknown too.</p>
+<p class="rule">In place does not mean no downtime. Changing the instance type is a ~, but AWS stops and starts the server.</p>
+<h3>What each change does to the server</h3>
+<div class="scroll"><table>
+<tr><th>You change</th><th>Plan</th><th>Same server?</th><th>Downtime?</th></tr>
+<tr><td>A tag</td><td><code>~</code></td><td>Yes</td><td>No</td></tr>
+<tr><td><code>instance_type</code></td><td><code>~</code></td><td>Yes</td><td>Yes, stop and start</td></tr>
+<tr><td><code>user_data</code></td><td><code>~</code></td><td>Yes</td><td>Yes, and the script doesn't run again</td></tr>
+<tr><td><code>user_data</code> with the replace flag</td><td><code>-/+</code></td><td>No</td><td>Yes</td></tr>
+<tr><td><code>ami</code></td><td><code>-/+</code></td><td>No</td><td>Yes</td></tr>
+</table></div>
+</section>
+
+<section id="lessons">
+<h2>Lessons from the lab</h2>
+
+<h3>The site timed out because a change was never applied</h3>
+<p>The home IP had changed. The new one was in <code>terraform.tfvars</code>, but the live firewall still allowed the old one. A new plan and apply fixed it within seconds.</p>
+<p><strong>Timeout or refused?</strong> A timeout points to the network or firewall. "Connection refused" means you reached the server, but nothing is listening on that port.</p>
+
+<h3>The script changed, but the page did not</h3>
+<p><code>user_data</code> runs only on an instance's first boot. Terraform updated the text and restarted the server, but the script never ran again and the old page was still on the disk. This setting creates a new server when the script changes:</p>
+<pre><code>user_data_replace_on_change = true</code></pre>
+<p>Replacing servers instead of changing them is called <strong>immutable infrastructure</strong>.</p>
+
+<h3>validate accepted a value that plan rejected</h3>
+<p>A variable's <code>validation</code> block and the <code>terraform validate</code> command are different things. The command checks code. The block checks values, and those are only known at plan time.</p>
+
+<h3>A saved plan remembers old values</h3>
+<p>If you edit <code>terraform.tfvars</code> and then apply an older plan file, Terraform uses the old values without a warning. Make a new plan after every edit.</p>
+<p>The plan file is not readable as text. Open it with <code>terraform show day00.tfplan</code>.</p>
+
+<h3>A module's label is a name you choose</h3>
+<p>In <code>module "artifacts"</code>, <code>artifacts</code> names this one use of the module. AWS never sees it. The same module can be called many times under different labels.</p>
+<p>Renaming the label of a live module makes Terraform destroy and recreate its resources, unless you add a <code>moved</code> block (Day 4).</p>
+
+<h3>"Latest" can replace a server you never touched</h3>
+<p>The AMI lookup always returns the newest image. When AWS releases one, the next plan sees a different <code>ami</code> and wants to replace the server, even if you only changed a tag. This tells Terraform to leave the running server alone:</p>
+<pre><code>lifecycle {
+  ignore_changes = [ami]
+}</code></pre>
+<p>The cost: the server no longer gets new images by itself, so updating it becomes a deliberate step. <code>terraform apply -replace=aws_instance.web</code> rebuilds it on the newest image.</p>
+
+<h3>Stopped is not free</h3>
+<p>A stopped instance costs nothing for compute, but its disk is still billed. The automatic public IP is released, so the address changes on the next start. When you finish a lab, destroy it.</p>
+</section>
+
+<section id="files">
+<h2>Which file is which</h2>
+<div class="scroll"><table>
+<tr><th>File</th><th>Holds</th><th>In Git?</th></tr>
+<tr><td><code>.terraform.lock.hcl</code></td><td>Exact provider versions and checksums. No secrets</td><td><strong>Yes</strong></td></tr>
+<tr><td><code>terraform.tfvars.example</code></td><td>Sample input values</td><td><strong>Yes</strong></td></tr>
+<tr><td><code>terraform.tfvars</code></td><td>Your real input values</td><td>No</td></tr>
+<tr><td><code>terraform.tfstate</code></td><td>The map from code to real resources, possibly with secrets</td><td>No, S3 from Day 2</td></tr>
+<tr><td><code>*.tfplan</code></td><td>A saved plan, possibly with secrets</td><td>No</td></tr>
+<tr><td><code>.terraform/</code></td><td>Downloaded providers and module data</td><td>No</td></tr>
+</table></div>
+</section>
+
+<section id="commands">
+<h2>Commands</h2>
+<pre><code>export AWS_PROFILE=terraform          # in every new terminal
+aws sts get-caller-identity           # who am I?
+
+terraform init
+terraform fmt -recursive
+terraform validate
+terraform plan -out=day00.tfplan
+terraform show day00.tfplan           # read the saved plan
+terraform apply day00.tfplan
+terraform output
+
+terraform state list                  # what does Terraform manage?
+terraform state show aws_instance.web
+terraform console                     # try out expressions
+terraform destroy</code></pre>
+</section>
+
+<section id="interview">
+<h2>Interview questions</h2>
+<p>Say your answer out loud before you open the card. The ones marked <span class="revisit">Revisit</span> need another round.</p>
+<div class="tools"><button type="button" id="toggle">Show all answers</button><p id="score" aria-live="polite"></p></div>
+
+<details class="q" id="q1"><summary>1. What does terraform init download and create? What do you commit? <span class="revisit">Revisit</span></summary><div>
+<p class="say">"It downloads the providers and modules and configures the backend. It records the exact provider versions in the lock file, which I commit so everyone gets the same ones. I don't commit <code>.terraform</code>, because init can recreate it."</p>
+<p><strong>The trap:</strong> mixing up the lock file and the state file. The lock file has no secrets and belongs in Git. The state may have secrets and does not.</p>
+</div></details>
+
+<details class="q" id="q2"><summary>2. What does plan compare against what?</summary><div>
+<p class="say">"Plan refreshes the resources in the state against the real infrastructure, compares the result with my code, and shows what it would change to make reality match the code."</p>
+<p><strong>Extra point:</strong> it doesn't see resources that aren't in the state, such as a server someone created by hand.</p>
+</div></details>
+
+<details class="q" id="q3"><summary>3. terraform apply or terraform apply day00.tfplan: which does CI use, and why?</summary><div>
+<p class="say">"Plain apply creates a new plan and asks for approval. Apply with a plan file runs exactly the plan that was reviewed, with no prompt. CI uses the file."</p>
+<p><strong>Extra point:</strong> if the state changed after the plan was saved, Terraform rejects the file as stale.</p>
+</div></details>
+
+<details class="q" id="q4"><summary>4. What does ~&gt; 6.0 allow? How is ~&gt; 6.0.0 different? <span class="revisit">Revisit</span></summary><div>
+<p class="say">"Only the last number I wrote can increase. <code>~&gt; 6.0</code> allows any 6.x but not 7.0. <code>~&gt; 6.0.0</code> allows only 6.0.x, so 6.1 is rejected."</p>
+<div class="scroll"><table>
+<tr><th>Version</th><th><code>~&gt; 6.0</code></th><th><code>~&gt; 6.0.0</code></th></tr>
+<tr><td>6.0.13</td><td>Accepted</td><td>Accepted</td></tr>
+<tr><td>6.1.0</td><td>Accepted</td><td><strong>Rejected</strong></td></tr>
+<tr><td>7.0.0</td><td>Rejected</td><td>Rejected</td></tr>
+</table></div>
+</div></details>
+
+<details class="q" id="q5"><summary>5. Resource, data source, module: one sentence each.</summary><div>
+<p class="say">"A resource is something Terraform creates, updates and destroys, like my EC2 instance. A data source only reads something that already exists, like the latest AMI ID. A module packages resources behind inputs and outputs so I can reuse them, like my bucket module."</p>
+<p><strong>Extra point:</strong> destroy never deletes what a data source reads.</p>
+</div></details>
+
+<details class="q" id="q6"><summary>6. Where can a variable's value come from, and which source wins? <span class="revisit">Revisit</span></summary><div>
+<p>Strongest first:</p>
+<ol>
+<li><code>-var</code> and <code>-var-file</code> on the command line</li>
+<li><code>*.auto.tfvars</code> files</li>
+<li><code>terraform.tfvars</code></li>
+<li><code>TF_VAR_name</code> environment variables</li>
+<li>The variable's <code>default</code></li>
+</ol>
+<p>If nothing sets it, Terraform asks you.</p>
+<p><strong>The trap:</strong> files beat environment variables. Many other tools do the opposite.</p>
+</div></details>
+
+<details class="q" id="q7"><summary>7. Why was instance_type updated in place, while user_data recreated the instance? Who decides?</summary><div>
+<p class="say">"The provider decides, based on what the AWS API allows. The instance type can change on the same instance, though it needs a stop and start. User data only runs on first boot, so I set the replace flag to get a new instance."</p>
+<p><strong>Extra point:</strong> the order of the replacement belongs to Terraform, through <code>create_before_destroy</code>.</p>
+</div></details>
+
+<details class="q" id="q8"><summary>8. What is in the state file, why is it gitignored, and what goes wrong with two local copies?</summary><div>
+<p class="say">"State maps my code to the real resources and stores their attributes, which can include secrets. With separate local states, a teammate's Terraform wouldn't know my resources exist and would try to create them again. Teams use a remote backend like S3, with locking, encryption and versioning."</p>
+</div></details>
+
+<details class="q" id="q9"><summary>9. Why do production teams almost never run destroy? What prevents an accident? <span class="revisit">Revisit</span></summary><div>
+<p class="say">"Production is long-lived, so we remove things through reviewed code changes. I protect it in layers."</p>
+<ul>
+<li><strong>Terraform:</strong> <code>prevent_destroy</code> on critical resources</li>
+<li><strong>AWS:</strong> deletion protection</li>
+<li><strong>Process:</strong> apply only through CI, with approval</li>
+<li><strong>Permissions:</strong> limited IAM roles</li>
+<li><strong>Structure:</strong> separate state for dev and prod</li>
+<li><strong>Recovery:</strong> backups and snapshots</li>
+</ul>
+<p><strong>The trap:</strong> <code>prevent_destroy</code> disappears if someone deletes the whole resource block.</p>
+</div></details>
+
+<details class="q" id="q10"><summary>10. You added a tag in the console and Terraform removed it. Good or bad?</summary><div>
+<p class="say">"Good, because the code is the source of truth and drift gets corrected. But the change may have been there for a reason, such as an urgent fix, so I find out why before I apply. If it should stay, I add it to the code."</p>
+<p><strong>Extra point:</strong> if another tool manages those tags, use <code>ignore_changes</code> so the two don't fight.</p>
+</div></details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

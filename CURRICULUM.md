@@ -17,7 +17,7 @@
 - **Hidden bugs:** some of Claude's PRs contain one deliberate bug or anti-pattern. Your job is to catch it in review, which trains you to review AI-written infrastructure code.
 - **Solo exercise:** 20 minutes a day of writing HCL without AI, because live-coding interview rounds still exist.
 - **Break/fix drill:** Claude breaks the state or the infrastructure and you fix it.
-- **Interview questions:** every lab ends with them. Days 10 and 18 are full mock interviews.
+- **Interview questions:** every lab ends with them. Claude then writes the lab's chapter in `docs/book/`: key ideas, lessons and the questions with answers. Days 10 and 18 are full mock interviews.
 
 ### A typical session (~2h)
 
@@ -50,7 +50,7 @@
 
 | Day | Topic | Done |
 |---|---|---|
-| 0 | Hands-on basics with cheap resources (S3, security group, EC2, a local module). Fill the TODOs, then init/plan/apply/destroy and experiments. Anything shaky goes into `NOTES.md`. See `labs/day-00-basics/` | |
+| 0 | Hands-on basics with cheap resources (S3, security group, EC2, a local module). Fill the TODOs, then init/plan/apply/destroy and experiments. Anything shaky is marked in the book chapter. See `labs/day-00-basics/` | ✅ |
 
 ### Phase 1: AWS and HCL foundations (learn AWS by building it)
 

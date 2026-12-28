@@ -27,13 +27,13 @@ S3 bucket (versioned, private), created by a local module
 
 ## Step 1: Setup (5 min)
 
-```powershell
+```bash
 git checkout -b lab/day-00
 cd labs/day-00-basics
-$env:AWS_PROFILE = "terraform"         # this terminal now acts as the IAM user "terraform"
+export AWS_PROFILE=terraform           # this terminal now acts as the IAM user "terraform"
 aws sts get-caller-identity            # Arn should end in user/terraform
-(Invoke-RestMethod https://checkip.amazonaws.com).Trim()   # your public IP
-Copy-Item terraform.tfvars.example terraform.tfvars        # then put your IP in it, with /32 at the end
+curl -s https://checkip.amazonaws.com  # your public IP
+cp terraform.tfvars.example terraform.tfvars   # then put your IP in it, with /32 at the end
 ```
 
 ## Step 2: Fill the TODOs (30–40 min)
@@ -46,7 +46,7 @@ There are 8 numbered gaps. To list them, run `git grep -n "TODO"` or search in V
 
 ## Step 3: `init`, `plan`, `apply`
 
-```powershell
+```bash
 terraform init                   # then look inside .terraform/ and open .terraform.lock.hcl
 terraform plan -out=day00.tfplan # read the whole plan: how many to add, and what is "(known after apply)"?
 terraform apply day00.tfplan     # no yes/no prompt. Why?
@@ -70,7 +70,7 @@ For each change, first **predict** what `terraform plan` will show (`+`, `~`, `-
 
 ## Step 5: Destroy and check (5 min)
 
-```powershell
+```bash
 terraform destroy
 ```
 
@@ -99,4 +99,4 @@ Commit your work on `lab/day-00`, then tell Claude **"review day 0"**. GitHub PR
 - [ ] Applied, and you saw the nginx page
 - [ ] All 8 experiments done
 - [ ] Destroyed, and the leftover check prints only `[]`
-- [ ] Questions answered to Claude, with any gaps written down in `NOTES.md`
+- [ ] Questions answered to Claude, and the chapter in `docs/book/day-00.html` read

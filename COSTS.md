@@ -56,11 +56,10 @@ Prices were pulled from the AWS Pricing API on 2026-11-17 and are on-demand USD 
 
 ## Leftover check (run at the end of every session)
 
-Every command should print `[]`. These commands work in both PowerShell and Git Bash.
+Every command should print `[]`.
 
-```powershell
-# PowerShell:  $env:AWS_PROFILE="terraform"; $env:AWS_REGION="il-central-1"
-# Git Bash:    export AWS_PROFILE=terraform AWS_REGION=il-central-1
+```bash
+export AWS_PROFILE=terraform AWS_REGION=il-central-1
 aws eks list-clusters --query "clusters"
 aws ec2 describe-instances --filters "Name=instance-state-name,Values=pending,running,stopping,stopped" --query "Reservations[].Instances[].InstanceId"
 aws ec2 describe-nat-gateways --filter "Name=state,Values=pending,available" --query "NatGateways[].NatGatewayId"

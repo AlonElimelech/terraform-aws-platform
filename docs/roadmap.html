@@ -168,7 +168,7 @@ body {
 
 <script>
 // Bump this after finishing a day: earlier days show as done, this one as "You are here".
-const CURRENT_DAY = 0;
+const CURRENT_DAY = 1;
 
 const PHASES = [
   { name: 'Base Camp', land: '#8cbf6e', chip: '#f2dfae' },
@@ -181,7 +181,7 @@ const PHASES = [
 
 // p = phase, s = map label, t = title, l = what you'll learn, k = what you take away
 const STOPS = [
-  { p: 0, s: 'Basics', t: 'Basics check', l: 'Init, plan, apply and destroy with cheap resources: an S3 bucket, a security group, a small EC2 instance and a local module. You fill the gaps and run small experiments to see how Terraform reacts.', k: 'An honest baseline. Anything shaky goes into NOTES.md, so the next 18 days aim at your real gaps.' },
+  { p: 0, s: 'Basics', t: 'Basics check', l: 'Init, plan, apply and destroy with cheap resources: an S3 bucket, a security group, a small EC2 instance and a local module. You fill the gaps and run small experiments to see how Terraform reacts.', k: 'An honest baseline. Anything shaky is marked in the book chapter, so the next 18 days aim at your real gaps.' },
   { p: 1, s: 'Safety nets', t: 'Safety nets', l: 'Make the repo public and push the first commit safely. Budget alarms in Terraform, pre-commit with fmt, validate, tflint and a secret scan, and the account ID read from a data source.', k: 'A public repo you can show recruiters, with guards that stop a leaked key or a surprise bill.' },
   { p: 1, s: 'Remote state', t: 'Remote state', l: 'Move state to S3 with native locking, versioning and encryption. Migrate the bootstrap state and solve the bucket-or-state-first puzzle.', k: 'You know where state lives, why it locks, and how to clear a stuck lock without panic.' },
   { p: 1, s: 'VPC v1', t: 'AWS networking and VPC v1', l: 'Wire AWS networking by hand: subnets, route tables, an internet gateway and NAT across two availability zones. In HCL: count vs for_each, cidrsubnet, locals and for-expressions.', k: 'A VPC you can explain line by line, and the reason for_each beats count when a list changes.' },
