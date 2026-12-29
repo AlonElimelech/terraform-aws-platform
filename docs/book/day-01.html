@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1: Setup and safety nets | Terraform Archipelago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rowdies:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body data-day="01">
+<header class="hero">
+  <nav aria-label="Book"><a href="index.html">Contents</a><a href="../roadmap.html">Roadmap</a></nav>
+  <h1>Day 1: Setup and safety nets</h1>
+  <p><span>Before building anything big: an alarm for the bill, a guard on every commit, and a clean history before a repo goes public.</span></p>
+</header>
+<div class="page">
+<nav class="toc" aria-label="In this chapter"><ol>
+  <li><a href="#built">The safety nets</a></li>
+  <li><a href="#layers">Who catches what</a></li>
+  <li><a href="#leak">When a key leaks</a></li>
+  <li><a href="#public">Going public safely</a></li>
+  <li><a href="#takeaways">Key takeaways</a></li>
+  <li><a href="#commands">Commands</a></li>
+  <li><a href="#interview">Interview questions</a></li>
+</ol></nav>
+<main>
+
+<section id="built">
+<h2>The safety nets</h2>
+<div class="scroll"><table>
+<tr><th>Safety net</th><th>Its job</th></tr>
+<tr><td>AWS Budget</td><td>Emails you when the forecast or the actual spend passes a limit</td></tr>
+<tr><td>Pre-commit hooks</td><td>Run <code>fmt</code>, <code>validate</code>, <code>tflint</code> and a secret scan before every commit</td></tr>
+<tr><td>Clean history</td><td>No secrets, account ID or personal email in any commit</td></tr>
+<tr><td>Pull requests</td><td>Every change is reviewed before it reaches <code>main</code></td></tr>
+</table></div>
+<p>Keep long-lived resources, such as budgets and admin users, in a separate state from short-lived ones. Then <code>destroy</code> on a temporary environment can't remove them.</p>
+<p class="rule">Resources that live and die together belong in the same state.</p>
+</section>
+
+<section id="layers">
+<h2>Who catches what</h2>
+<p>Each check answers a different question, so none of them replaces the others.</p>
+<div class="scroll"><table>
+<tr><th>Check</th><th>Question</th><th>Example</th></tr>
+<tr><td><code>terraform fmt</code></td><td>Is it formatted?</td><td>Uneven indentation</td></tr>
+<tr><td><code>terraform validate</code></td><td>Is it valid?</td><td>A reference to something that doesn't exist</td></tr>
+<tr><td><code>tflint</code></td><td>Is it good practice?</td><td>A module with no version pins</td></tr>
+<tr><td><code>gitleaks</code></td><td>Is there a secret in it?</td><td>An AWS access key</td></tr>
+<tr><td>A person reading the plan</td><td>Is it what we wanted?</td><td>A change that would replace the database</td></tr>
+</table></div>
+<h3>Local hooks and CI</h3>
+<div class="scroll"><table>
+<tr><th></th><th>Pre-commit</th><th>CI (Day 9)</th></tr>
+<tr><td>Runs on</td><td>Your computer</td><td>A server, such as GitHub Actions</td></tr>
+<tr><td>Starts when</td><td>You commit</td><td>You push or open a pull request</td></tr>
+<tr><td>Can be skipped?</td><td>Yes, with <code>--no-verify</code></td><td>Not when branch protection requires it</td></tr>
+<tr><td>Best at</td><td>Stopping a secret before it leaves your computer</td><td>Applying the same rules to everyone</td></tr>
+</table></div>
+<p class="rule">Hooks help, CI checks, branch protection enforces.</p>
+</section>
+
+<section id="leak">
+<h2>When a key leaks</h2>
+<p>The order matters more than the list.</p>
+<ol class="flow">
+  <li><b>Deactivate</b><span>Turn the key off in AWS first. Bots find public keys within minutes. Deactivating can be undone if something breaks, deleting can't.</span></li>
+  <li><b>Replace</b><span>Create a new key if one is needed, and update whatever used the old one.</span></li>
+  <li><b>Investigate</b><span>Check CloudTrail for what the key did. Look in all regions for new servers, users and access keys.</span></li>
+  <li><b>Clean</b><span>Remove the key from the Git history. This is less urgent, because the key is already dead.</span></li>
+  <li><b>Prevent</b><span>Hooks, push protection, a scan in CI, and short-lived credentials instead of keys.</span></li>
+</ol>
+</section>
+
+<section id="public">
+<h2>Going public safely</h2>
+<p>A push uploads the whole history, not only the latest files. A secret that was added last month and deleted the next day is still in there. Scan every commit before the first push.</p>
+<div class="scroll"><table>
+<tr><th>What to look for</th><th>How</th></tr>
+<tr><td>Keys and passwords</td><td><code>gitleaks</code> on the full history</td></tr>
+<tr><td>The AWS account ID</td><td>A search of the history. <code>gitleaks</code> doesn't flag it, because it isn't a credential</td></tr>
+<tr><td>Your personal email</td><td>The author field of every commit</td></tr>
+<tr><td>State, plan and tfvars files</td><td>The list of staged files before each commit</td></tr>
+</table></div>
+<h3>Every commit carries an email address</h3>
+<p>Git copies the name and email from <code>git config</code> into each commit. Changing the setting affects only new commits. GitHub's <code>noreply</code> address hides the real one and still links commits to your profile, so set it before the first commit.</p>
+<p>A commit can't be edited, because its hash is calculated from its content. Rewriting creates new commits with new hashes. That is safe before the first push, and painful once other people have copies.</p>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<ul>
+<li><strong>Tools check code, people check intent.</strong> Code can pass every check and still do the wrong thing, so compare the plan with the ticket.</li>
+<li><strong>Explain every line of the plan before you apply.</strong> A change you didn't write usually means drift: something was changed outside Terraform.</li>
+<li><strong>References have no quotes.</strong> <code>aws_s3_bucket.this.id</code> is a reference and sets the creation order. <code>"aws_s3_bucket.this.id"</code> is just text, and <code>validate</code> may not catch it.</li>
+<li><strong>A user is an identity in AWS, a profile is a local name for credentials.</strong> Check which one you are using with <code>aws sts get-caller-identity</code>.</li>
+<li><strong>An identity shouldn't manage its own permissions.</strong> One bad apply can lock it out, so manage it with a separate one.</li>
+<li><strong>Hooks are installed per clone.</strong> The config file is in the repo, but nothing runs until each person runs <code>pre-commit install</code>.</li>
+<li><strong>A budget is an alarm, not a brake.</strong> Cost data arrives hours late and the spending continues, so clean up what you don't use.</li>
+</ul>
+</section>
+
+<section id="commands">
+<h2>Commands</h2>
+<pre><code># Hooks
+pre-commit install                    # once per clone
+pre-commit run --all-files            # check everything now
+
+# Before the first public push
+gitleaks git --log-opts="--branches" --redact
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+git log --branches -p | grep -c "$ACCOUNT_ID"    # expect 0
+
+# Which email is in my commits?
+git log --branches --format='%ae' | sort -u
+
+# Put uncommitted changes aside, then bring them back
+git stash
+git stash pop
+
+# Which AWS user am I?
+aws configure list-profiles
+aws sts get-caller-identity --query Arn --output text
+
+# Pull request
+gh pr create --base main
+gh pr merge --merge --delete-branch
+git fetch --prune                     # forget branches deleted on GitHub</code></pre>
+</section>
+
+<section id="interview">
+<h2>Interview questions</h2>
+<p>Say your answer out loud before you open the card.</p>
+<div class="tools"><button type="button" id="toggle">Show all answers</button><p id="score" aria-live="polite"></p></div>
+
+<details class="q" id="q1"><summary>1. A real AWS key was pushed to a public repo. What do you do, and in what order?</summary><div>
+<p class="say">"I deactivate the key in AWS first, then replace it where it was used. I check CloudTrail and all regions for anything it did. Then I clean the Git history and add prevention, such as push protection and short-lived credentials."</p>
+<p><strong>The trap:</strong> starting with Git. Until the key is off, anyone who copied it can use it.</p>
+<p><strong>Extra point:</strong> look for new IAM users and access keys. An attacker who created their own keeps access after the leaked key is off.</p>
+</div></details>
+
+<details class="q" id="q2"><summary>2. Why isn't deleting the secret in a new commit enough?</summary><div>
+<p class="say">"It's still in the history, and it may already have been copied. So the key has to be deactivated, not only deleted from the file."</p>
+<p><strong>Extra point:</strong> rewriting the history isn't enough either. Forks, clones and bots may already have it.</p>
+</div></details>
+
+<details class="q" id="q3"><summary>3. Hooks can be skipped with --no-verify. What are they good for, and what enforces the rules?</summary><div>
+<p class="say">"Hooks give fast feedback and stop secrets before they leave my computer. Enforcement is CI as a required check, with branch protection on main."</p>
+<p><strong>The trap:</strong> stopping at "CI". A failed pipeline blocks nothing unless branch protection requires it to pass.</p>
+</div></details>
+
+<details class="q" id="q4"><summary>4. What do terraform validate and tflint each catch that the other doesn't?</summary><div>
+<p class="say">"Validate checks that the code is valid, like broken references and wrong types. Tflint checks good practice, like missing version pins and unused variables. Neither catches wrong logic, so I still review the plan."</p>
+<p><strong>Extra point:</strong> <code>validate</code> needs <code>terraform init</code> first, because it uses the provider's schema. <code>tflint</code> doesn't.</p>
+</div></details>
+
+<details class="q" id="q5"><summary>5. How do you use the account ID in Terraform without hardcoding it?</summary><div>
+<p class="say">"With the <code>aws_caller_identity</code> data source. The ID is never in the code, and the same code works in every account."</p>
+<pre><code>data "aws_caller_identity" "current" {}
+
+data.aws_caller_identity.current.account_id</code></pre>
+<p><strong>The trap:</strong> it still appears in the plan output and the state, so be careful where you paste a plan.</p>
+</div></details>
+
+<details class="q" id="q6"><summary>6. Does sensitive = true keep a value out of the state?</summary><div>
+<p class="say">"No, it only hides the value in the output. It's plain text in the state, so I keep passwords out of Terraform where I can, and I protect the state."</p>
+<p><strong>How to keep a database password out:</strong></p>
+<ul>
+<li><code>manage_master_user_password</code>: AWS creates it and stores it in Secrets Manager</li>
+<li>Write-only arguments such as <code>password_wo</code>, from Terraform 1.11: sent to AWS, never saved</li>
+</ul>
+</div></details>
+
+<details class="q" id="q7"><summary>7. Why have both a forecasted and an actual budget alert? Does a budget stop the spending?</summary><div>
+<p class="say">"The forecast gives me time to react, and the actual alert confirms the money is spent. A budget only alerts by default."</p>
+<p><strong>Extra point:</strong> Budget Actions can attach a restrictive IAM policy or stop chosen EC2 and RDS instances. Even so, it isn't a hard cap.</p>
+</div></details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

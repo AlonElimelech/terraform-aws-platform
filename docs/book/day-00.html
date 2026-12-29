@@ -14,14 +14,14 @@
 <header class="hero">
   <nav aria-label="Book"><a href="index.html">Contents</a><a href="../roadmap.html">Roadmap</a></nav>
   <h1>Day 0: The basics</h1>
-  <p><span>A web server, a firewall and a storage bucket, built from code, changed eight ways and then destroyed. This is what it taught.</span></p>
+  <p><span>The Terraform work cycle, how to read a plan, and what each kind of change does to a running server.</span></p>
 </header>
 <div class="page">
 <nav class="toc" aria-label="In this chapter"><ol>
-  <li><a href="#built">What we built</a></li>
+  <li><a href="#built">The example setup</a></li>
   <li><a href="#cycle">The work cycle</a></li>
   <li><a href="#plan">Reading a plan</a></li>
-  <li><a href="#lessons">Lessons from the lab</a></li>
+  <li><a href="#takeaways">Key takeaways</a></li>
   <li><a href="#files">Which file is which</a></li>
   <li><a href="#commands">Commands</a></li>
   <li><a href="#interview">Interview questions</a></li>
@@ -29,8 +29,8 @@
 <main>
 
 <section id="built">
-<h2>What we built</h2>
-<p>Seven resources. Terraform also read two things that already existed, the default VPC and the latest Amazon Linux image ID. Those are data sources, so they are not counted.</p>
+<h2>The example setup</h2>
+<p>The examples in this chapter use a small web server with seven resources. Two data sources read things that already exist: the default VPC and the latest Amazon Linux image ID.</p>
 <div class="scroll"><table>
 <tr><th>Resource</th><th>Its job</th></tr>
 <tr><td>EC2 instance</td><td>Runs the nginx web server</td></tr>
@@ -59,7 +59,7 @@
 <h2>Reading a plan</h2>
 <p>Start with the last line, <code>X to add, Y to change, Z to destroy</code>. Then check the symbol next to each resource.</p>
 <div class="scroll"><table>
-<tr><th>Symbol</th><th>Meaning</th><th>Seen in this lab</th></tr>
+<tr><th>Symbol</th><th>Meaning</th><th>Example</th></tr>
 <tr><td><code>+</code></td><td>Create</td><td>The first apply</td></tr>
 <tr><td><code>~</code></td><td>Update in place</td><td>A new tag, or a new instance type</td></tr>
 <tr><td><code>-/+</code></td><td>Destroy, then create</td><td>New <code>user_data</code> with the replace flag</td></tr>
@@ -79,38 +79,17 @@
 </table></div>
 </section>
 
-<section id="lessons">
-<h2>Lessons from the lab</h2>
-
-<h3>The site timed out because a change was never applied</h3>
-<p>The home IP had changed. The new one was in <code>terraform.tfvars</code>, but the live firewall still allowed the old one. A new plan and apply fixed it within seconds.</p>
-<p><strong>Timeout or refused?</strong> A timeout points to the network or firewall. "Connection refused" means you reached the server, but nothing is listening on that port.</p>
-
-<h3>The script changed, but the page did not</h3>
-<p><code>user_data</code> runs only on an instance's first boot. Terraform updated the text and restarted the server, but the script never ran again and the old page was still on the disk. This setting creates a new server when the script changes:</p>
-<pre><code>user_data_replace_on_change = true</code></pre>
-<p>Replacing servers instead of changing them is called <strong>immutable infrastructure</strong>.</p>
-
-<h3>validate accepted a value that plan rejected</h3>
-<p>A variable's <code>validation</code> block and the <code>terraform validate</code> command are different things. The command checks code. The block checks values, and those are only known at plan time.</p>
-
-<h3>A saved plan remembers old values</h3>
-<p>If you edit <code>terraform.tfvars</code> and then apply an older plan file, Terraform uses the old values without a warning. Make a new plan after every edit.</p>
-<p>The plan file is not readable as text. Open it with <code>terraform show day00.tfplan</code>.</p>
-
-<h3>A module's label is a name you choose</h3>
-<p>In <code>module "artifacts"</code>, <code>artifacts</code> names this one use of the module. AWS never sees it. The same module can be called many times under different labels.</p>
-<p>Renaming the label of a live module makes Terraform destroy and recreate its resources, unless you add a <code>moved</code> block (Day 4).</p>
-
-<h3>"Latest" can replace a server you never touched</h3>
-<p>The AMI lookup always returns the newest image. When AWS releases one, the next plan sees a different <code>ami</code> and wants to replace the server, even if you only changed a tag. This tells Terraform to leave the running server alone:</p>
-<pre><code>lifecycle {
-  ignore_changes = [ami]
-}</code></pre>
-<p>The cost: the server no longer gets new images by itself, so updating it becomes a deliberate step. <code>terraform apply -replace=aws_instance.web</code> rebuilds it on the newest image.</p>
-
-<h3>Stopped is not free</h3>
-<p>A stopped instance costs nothing for compute, but its disk is still billed. The automatic public IP is released, so the address changes on the next start. When you finish a lab, destroy it.</p>
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<ul>
+<li><strong>Timeout or refused?</strong> A timeout usually points to the network or firewall. "Connection refused" usually means you reached the server, but nothing is listening on that port.</li>
+<li><strong><code>user_data</code> runs only on the first boot.</strong> Set <code>user_data_replace_on_change = true</code> to get a new server when the script changes. Replacing servers instead of changing them is called <strong>immutable infrastructure</strong>.</li>
+<li><strong><code>terraform validate</code> checks code, a <code>validation</code> block checks values.</strong> The command doesn't look at your variable values, so a bad one fails at plan time.</li>
+<li><strong>A saved plan keeps the old values.</strong> Editing <code>terraform.tfvars</code> doesn't change an existing plan file, so make a new plan after every edit.</li>
+<li><strong>A module's label is part of its address in the state.</strong> Renaming it destroys and recreates the resources, unless you add a <code>moved</code> block.</li>
+<li><strong>A "latest" AMI lookup can replace a running server.</strong> When a new image is released, the next plan wants to use it. <code>ignore_changes = [ami]</code> prevents that, and <code>terraform apply -replace=aws_instance.web</code> updates the server when you decide to.</li>
+<li><strong>Stopped is not free.</strong> A stopped instance still pays for its disk, and its automatic public IP changes on the next start.</li>
+</ul>
 </section>
 
 <section id="files">

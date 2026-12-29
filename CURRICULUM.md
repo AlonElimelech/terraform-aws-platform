@@ -56,7 +56,7 @@
 
 | Day | Topic | Drill | Done |
 |---|---|---|---|
-| 1 | Setup and safety nets: create the public repo and make the first push safely, budget alarms in Terraform, pre-commit (fmt, validate, tflint, secret scan), hide the account ID with a data source | Catch a secret before it's committed | |
+| 1 | Setup and safety nets: create the public repo and make the first push safely, budget alarms in Terraform, pre-commit (fmt, validate, tflint, secret scan), hide the account ID with a data source | Catch a secret before it's committed | ✅ |
 | 2 | Remote state: S3 backend with native locking, versioning, encryption. Move the bootstrap state from local to S3 and solve "which comes first, the bucket or the state?" | Stuck state lock, `force-unlock` | |
 | 3 | AWS networking 101 and VPC v1: subnets, route tables, internet gateway and NAT across 2 AZs. HCL: `count` vs `for_each`, `cidrsubnet`, `locals`, for-expressions | `count` index shift deletes the wrong subnets | |
 | 4 | Turn the VPC into a module from scratch: inputs with validation, outputs, file layout. Move v1 into the module with `moved` blocks, without recreating anything | Refactor without destroying | |
