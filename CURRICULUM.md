@@ -1,7 +1,7 @@
 # Terraform on AWS: 18-day curriculum
 
 **Goal:** be comfortable using Terraform in production and ready for DevOps/Platform interviews (target: about 3 months from now).
-**Format:** Day 0 plus 18 sessions of about 2 hours each. The EKS days (11–16) can run up to 3 hours.
+**Format:** Day 0 plus 18 sessions of about 2 hours each. Day 7 and the EKS days (11–16) can run up to 3 hours.
 **Where:** AWS `il-central-1`. Code goes to `github.com/AlonElimelech/terraform-aws-platform`, which is created on Day 1.
 
 ## How we work
@@ -14,6 +14,7 @@
 | Fill the gaps, review, run `plan`, explain the plan out loud, `apply` | You |
 | Review your PR like a senior engineer | Claude |
 
+- **AWS through Terraform:** AWS and Terraform are learned together, always from code. For each new service, the lab explains what it does, why it is set up this way and what goes wrong without it.
 - **Hidden bugs:** some of Claude's PRs contain one deliberate bug or anti-pattern. Your job is to catch it in review, which trains you to review AI-written infrastructure code.
 - **Fix-it exercise:** 20 minutes a day of repairing broken HCL without AI. It trains you to review code and find bugs yourself.
 - **Break/fix drill:** Claude breaks the state or the infrastructure and you fix it.
@@ -60,14 +61,14 @@
 | 2 | Remote state: S3 backend with native locking, versioning, encryption. Move the bootstrap state from local to S3 and solve "which comes first, the bucket or the state?" | Stuck state lock, `force-unlock` | |
 | 3 | AWS networking 101 and VPC v1: subnets, route tables, internet gateway and NAT across 2 AZs. HCL: `count` vs `for_each`, `cidrsubnet`, `locals`, for-expressions | `count` index shift deletes the wrong subnets | |
 | 4 | Turn the VPC into a module from scratch: inputs with validation, outputs, file layout. Move v1 into the module with `moved` blocks, without recreating anything | Refactor without destroying | |
-| 5 | IAM roles and trust policies, plus load balancers: ALB, target groups, an EC2 Auto Scaling group in private subnets. `dynamic` blocks for security group rules | Planted security group open to 0.0.0.0/0 | |
+| 5 | IAM roles and trust policies, plus load balancers: ALB, target groups, an EC2 Auto Scaling group in private subnets. `dynamic` blocks for security group rules. CloudWatch alarms that email you when targets are unhealthy | Planted security group open to 0.0.0.0/0 | |
 | 6 | RDS and stateful resources: subnet and parameter groups, snapshots, Multi-AZ (theory), `lifecycle` rules, password kept in Secrets Manager rather than state, `import` blocks | Someone changed a resource in the console | |
 
 ### Phase 2: How teams work with Terraform
 
 | Day | Topic | Drill | Done |
 |---|---|---|---|
-| 7 | Multi-env: `live/dev` and `live/prod` folders, module versions pinned by git tag, passing data between stacks | Prod pointed at an unpinned module | |
+| 7 | Multi-env: `live/dev` and `live/prod` folders, module versions pinned by git tag, passing data between stacks. Connecting VPCs: build a shared-services VPC, connect it to dev with VPC peering, then replace the peering with a Transit Gateway. Multi-account AWS (theory) | Peering is active but traffic doesn't flow. Prod pointed at an unpinned module | |
 | 8 | Testing: `terraform test` with mocks as the gate before a module release, plus tflint and checkov | A test catches a planted bug | |
 | 9 | CI/CD: OIDC role for GitHub, plan posted as a PR comment, apply on merge with approval, infracost comment | A destructive plan in the pipeline | |
 | 10 | Terragrunt: port dev and prod, `root.hcl`, `dependency` blocks, `run --all`. Then **Mock interview #1** | | |
@@ -78,7 +79,7 @@
 |---|---|---|---|
 | 11 | EKS basics and a cluster from the community module (we read its source): control plane vs data plane, access entries, managed node group, add-ons. Start one version behind, still inside standard support (extended support costs 6× more) | Locked out of the cluster | |
 | 12 | Argo CD from zero: Terraform installs it once, then Applications, sync policies, app-of-apps, ApplicationSets. Decide whether to use a separate GitOps repo | Argo CD keeps undoing a manual change | |
-| 13 | Terraform-to-Argo handoff: Pod Identity roles in Terraform, LB controller and metrics-server installed by Argo CD, a sample app behind an ALB | Terraform and Argo CD fight over the same resource | |
+| 13 | Terraform-to-Argo handoff: Pod Identity roles in Terraform, LB controller and metrics-server installed by Argo CD, a sample app behind an ALB, with a Route 53 record and an ACM certificate for HTTPS | Terraform and Argo CD fight over the same resource | |
 | 14 | Karpenter: the Terraform side (IAM, SQS interruption queue), NodePools through Argo CD, spot instances, consolidation | Spot node interrupted | |
 | 15 | In-place upgrade, one version up: upgrade insights and deprecated-API checks, then control plane, add-ons, node group, and Karpenter replacing old nodes | Add-on version breaks after upgrade | |
 | 16 | Blue/green upgrade, hands-on: a second cluster from the same code, register it in Argo CD, move the apps, shift traffic, remove the old cluster | Rollback | |
