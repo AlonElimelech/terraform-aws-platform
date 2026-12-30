@@ -5,7 +5,7 @@
 **Time:** about 2 hours.
 **Cost:** about $0. The bucket stores a few KB, and nothing here is billed by the hour. The bucket **stays up** after the lab.
 
-**How to use this guide:** it has everything you need to finish the lab on your own. Hints and solutions are folded, so open them only after you try. Every command block starts from the **repo root**, in Git Bash, unless it says otherwise.
+**How to use this guide:** it has everything you need to finish the lab on your own. Hints and solutions are folded, so open them only after you try. Use Git Bash. A block that starts with `cd "$(git rev-parse --show-toplevel)"` first goes to the repo root, so it works from any folder in the repo. Every other block continues in the folder you are already in.
 
 ## What you build
 
@@ -34,6 +34,16 @@ after:   bootstrap/ ──> s3://tfstate-<random>/bootstrap/terraform.tfstate
 
 ---
 
+## Before you start: create the branch
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+git switch main && git pull
+git switch -c lab/day-02
+```
+
+If the branch already exists, use `git switch lab/day-02` instead of the last line.
+
 ## Step 1: Fix-it exercise (20 min, no AI)
 
 `fix-it/main.tf` gives each team access to its own state in a shared bucket. It has **6 bugs**. Some give an error. Others pass every check and are simply wrong. This is what the code is *supposed* to do:
@@ -46,6 +56,7 @@ after:   bootstrap/ ──> s3://tfstate-<random>/bootstrap/terraform.tfstate
 6. Output a map from team name to policy ARN.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 cd labs/day-02-remote-state/fix-it
 export AWS_PROFILE=terraform
 terraform init
@@ -145,6 +156,7 @@ Choose before you open the recommendation, and say your reason out loud.
 > **Ticket:** as a platform engineer, I want a protected bucket for Terraform state, so we can't lose it, leak it or delete it by mistake.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 mv labs/day-02-remote-state/state-bucket.tf bootstrap/state-bucket.tf
 ```
 
@@ -276,6 +288,7 @@ output "state_bucket_name" {
 `bootstrap/` runs with the `default` profile:
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 cd bootstrap
 export AWS_PROFILE=default
 terraform fmt && terraform validate
@@ -298,6 +311,7 @@ Copy the bucket name. You need it in the next step.
 **1. Back up the state first,** outside the repo:
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 cd bootstrap
 export AWS_PROFILE=default
 terraform state pull > ~/bootstrap-day02.tfstate
@@ -379,6 +393,7 @@ aws s3 ls "s3://$BUCKET/bootstrap/"   # expect: terraform.tfstate
 Make one more version of the state and see the history:
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 cd bootstrap
 export AWS_PROFILE=default
 BUCKET=$(terraform output -raw state_bucket_name)
@@ -413,8 +428,10 @@ The `drill/` folder has its own small state in the same bucket and creates nothi
 **Terminal 1:**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 export AWS_PROFILE=terraform
 export BUCKET=$(terraform -chdir=bootstrap output -raw state_bucket_name)
+echo "$BUCKET"                                       # must print tfstate-... If it is empty, stop here
 cd labs/day-02-remote-state/drill
 terraform init -backend-config="bucket=$BUCKET"
 terraform apply                                      # answer yes: 1 added
@@ -424,8 +441,10 @@ terraform apply -replace=terraform_data.demo         # DON'T answer. Leave it wa
 **Terminal 2:** open it while terminal 1 is waiting.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 export AWS_PROFILE=terraform
 export BUCKET=$(terraform -chdir=bootstrap output -raw state_bucket_name)
+echo "$BUCKET"                                       # must print tfstate-... If it is empty, stop here
 cd labs/day-02-remote-state/drill
 terraform plan                                       # expect: Error acquiring the state lock
 aws s3 cp "s3://$BUCKET/labs/day-02-drill/terraform.tfstate.tflock" -    # the lock is a small JSON file
@@ -475,6 +494,7 @@ aws s3 rm "s3://$BUCKET/labs/day-02-drill/" --recursive
 ## Step 7: Commit and open a pull request (10 min)
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 git add .
 git status --short                    # no .tfvars, .tfstate or .tfplan files
 git commit -m "feat(bootstrap): move state to s3 with native locking"
