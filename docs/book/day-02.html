@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2: Remote state | Terraform Archipelago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rowdies:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body data-day="02">
+<header class="hero">
+  <nav aria-label="Book"><a href="index.html">Contents</a><a href="../roadmap.html">Roadmap</a></nav>
+  <h1>Day 2: Remote state</h1>
+  <p><span>Where the state should live, how to protect it, how locking works, and what to do when something goes wrong.</span></p>
+</header>
+<div class="page">
+<nav class="toc" aria-label="In this chapter"><ol>
+  <li><a href="#why">Why remote state</a></li>
+  <li><a href="#bucket">A safe state bucket</a></li>
+  <li><a href="#move">Moving the state</a></li>
+  <li><a href="#locking">Locking</a></li>
+  <li><a href="#recover">Recovering</a></li>
+  <li><a href="#takeaways">Key takeaways</a></li>
+  <li><a href="#commands">Commands</a></li>
+  <li><a href="#interview">Interview questions</a></li>
+</ol></nav>
+<main>
+
+<section id="why">
+<h2>Why remote state</h2>
+<p>State maps your code to the real resources. A state file on one laptop has one copy, no lock and no way to share it.</p>
+<div class="scroll"><table>
+<tr><th>With S3 you get</th><th>The problem it solves</th></tr>
+<tr><td>Shared state</td><td>A teammate or CI doesn't know your resources exist and tries to create them again</td></tr>
+<tr><td>Locking</td><td>Two applies at once can damage the state</td></tr>
+<tr><td>Versioning</td><td>A bad or deleted state has no older copy</td></tr>
+<tr><td>IAM and encryption</td><td>State can hold passwords in plain text</td></tr>
+</table></div>
+<h3>One bucket, many states</h3>
+<p>The <code>key</code> decides which state a folder uses. Each key has its own state and its own lock.</p>
+<pre><code>s3://tfstate-example/
+  bootstrap/terraform.tfstate
+  live/dev/terraform.tfstate
+  live/prod/terraform.tfstate</code></pre>
+<p class="rule">Two folders with the same bucket and key share one state, and each will plan to destroy the other's resources.</p>
+</section>
+
+<section id="bucket">
+<h2>A safe state bucket</h2>
+<p>In AWS these are separate settings on one bucket, so Terraform has a separate resource for most of them.</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>Protects against</th></tr>
+<tr><td><code>prevent_destroy</code></td><td>A <code>terraform destroy</code> that includes the state bucket</td></tr>
+<tr><td>Versioning</td><td>A damaged or deleted state</td></tr>
+<tr><td>Encryption</td><td>Readable data on disk. SSE-S3 is free. SSE-KMS adds a permission check on the key and an audit trail</td></tr>
+<tr><td>Public access block</td><td>One wrong policy that opens the state to the internet</td></tr>
+<tr><td>HTTPS-only policy</td><td>State sent over plain HTTP</td></tr>
+<tr><td>Expiring old versions</td><td>Old states, with old secrets, kept forever</td></tr>
+</table></div>
+<p>For the last one, use <code>noncurrent_version_expiration</code>. Plain <code>expiration</code> would remove the live state.</p>
+</section>
+
+<section id="move">
+<h2>Moving the state</h2>
+<p>The bucket has to exist before it can hold a state, so a small bootstrap stack creates it with local state first.</p>
+<ol class="flow">
+  <li><b>Create</b><span>Apply the bucket with local state.</span></li>
+  <li><b>Back up</b><span>Copy the state file somewhere outside the repo.</span></li>
+  <li><b>Configure</b><span>Add the <code>backend "s3"</code> block.</span></li>
+  <li><b>Migrate</b><span>Run <code>terraform init -migrate-state</code> and answer yes.</span></li>
+  <li><b>Prove it</b><span>The plan must say <code>No changes</code>. If it wants to create everything, stop: Terraform is reading an empty state.</span></li>
+</ol>
+<pre><code>terraform {
+  backend "s3" {
+    bucket       = "tfstate-example"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "il-central-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}</code></pre>
+<h3>Two ways to change a backend</h3>
+<div class="scroll"><table>
+<tr><th></th><th><code>-migrate-state</code></th><th><code>-reconfigure</code></th></tr>
+<tr><td>The current state</td><td>Copied to the new backend</td><td>Stays where it was</td></tr>
+<tr><td>Use it when</td><td>The state moves to a new home</td><td>The same code switches between dev and prod</td></tr>
+<tr><td>If it's the wrong choice</td><td>Dev state can be copied over prod state</td><td>Terraform may find an empty state and plan to create everything again</td></tr>
+</table></div>
+</section>
+
+<section id="locking">
+<h2>Locking</h2>
+<ol class="flow">
+  <li><b>Take</b><span>Terraform creates <code>terraform.tfstate.tflock</code> next to the state. S3 accepts it only if it doesn't exist yet, which is called a conditional write.</span></li>
+  <li><b>Block</b><span>Anyone else gets <code>Error acquiring the state lock</code>.</span></li>
+  <li><b>Release</b><span>Terraform deletes the file when the command ends.</span></li>
+</ol>
+<p><code>plan</code> takes the lock too. If Terraform is killed, the file stays behind and nobody can work until it's released.</p>
+<h3>Two files called "lock"</h3>
+<div class="scroll"><table>
+<tr><th>File</th><th>Locks</th><th>Lives in</th></tr>
+<tr><td><code>.terraform.lock.hcl</code></td><td>Provider versions</td><td>Git</td></tr>
+<tr><td><code>terraform.tfstate.tflock</code></td><td>The state, while someone is working</td><td>S3, until the command ends</td></tr>
+</table></div>
+</section>
+
+<section id="recover">
+<h2>Recovering</h2>
+<h3>A half-finished apply</h3>
+<p>If Terraform dies during an apply, a resource can exist in AWS but not in the state. The next plan wants to create it again. A bucket would fail because its name is taken. A server would simply be created twice.</p>
+<p><strong>To keep it,</strong> import it, then remove the block after the apply:</p>
+<pre><code>import {
+  to = aws_s3_bucket.logs
+  id = "my-app-logs"
+}</code></pre>
+<p><strong>To remove it,</strong> delete it with the AWS CLI or in the console, because Terraform doesn't know it exists.</p>
+<h3>After restoring an older state</h3>
+<div class="scroll"><table>
+<tr><th>Since that version, a resource was</th><th>What the plan does</th><th>What you do</th></tr>
+<tr><td>Created</td><td>Wants to create it again</td><td>Import it, or delete it by hand</td></tr>
+<tr><td>Changed</td><td>Reads the real values from AWS</td><td>Usually nothing</td></tr>
+<tr><td>Deleted</td><td>Notices it's gone</td><td>Nothing, if it's gone from the code too</td></tr>
+</table></div>
+<p class="rule">After anything unusual happens to the state, run plan, and don't apply until you can explain every line.</p>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<ul>
+<li><strong>IAM keeps people out, SSE-S3 doesn't.</strong> S3 decrypts the file for anyone who is allowed to read it.</li>
+<li><strong>A permission is an action on an ARN.</strong> <code>s3:ListBucket</code> works on the bucket. <code>s3:GetObject</code>, <code>PutObject</code> and <code>DeleteObject</code> work on objects, <code>bucket/*</code>.</li>
+<li><strong>Locking needs <code>s3:DeleteObject</code> on the lock file.</strong> Without it, Terraform can take the lock but never release it.</li>
+<li><strong><code>prevent_destroy</code> stops the whole plan.</strong> Nothing is deleted. An error in the middle of an apply is different: Terraform doesn't roll back, so fix the cause and apply again.</li>
+<li><strong><code>required_version</code> is a guard, not an upgrade.</strong> Upgrade the team and CI first, then raise it. And 1.11 is newer than 1.6.</li>
+<li><strong>With versioning, a delete only adds a delete marker.</strong> The old versions are still there, and still billed.</li>
+<li><strong><code>for_each</code> makes a map of resources.</strong> Read one with a key, or all of them with a loop: <code>{ for k, v in aws_iam_policy.state_access : k =&gt; v.arn }</code>.</li>
+</ul>
+</section>
+
+<section id="commands">
+<h2>Commands</h2>
+<pre><code># Move the state to a new backend
+terraform init -migrate-state
+
+# Switch to another backend without copying the state
+terraform init -reconfigure -backend-config=prod.s3.tfbackend
+
+# Look at the state
+terraform state list
+terraform state pull &gt; backup.tfstate    # keep it out of Git
+
+# Release a stuck lock, after checking that nobody is working
+terraform force-unlock LOCK_ID
+
+# Restore an older version of the state
+aws s3api list-object-versions --bucket "$BUCKET" --prefix bootstrap/terraform.tfstate
+aws s3api get-object --bucket "$BUCKET" --key bootstrap/terraform.tfstate \
+  --version-id VERSION_ID good.tfstate
+terraform state push good.tfstate         # refuses an older serial unless you add -force
+
+# Run in another folder without leaving this one
+terraform -chdir=bootstrap output -raw state_bucket_name</code></pre>
+</section>
+
+<section id="interview">
+<h2>Interview questions</h2>
+<p>Say your answer out loud before you open the card.</p>
+<div class="tools"><button type="button" id="toggle">Show all answers</button><p id="score" aria-live="polite"></p></div>
+
+<details class="q" id="q1"><summary>1. Why do teams use remote state? What does the S3 backend give you?</summary><div>
+<p class="say">"Remote state gives the team and CI one shared source of truth. With S3, locking stops two applies at once, versioning lets me recover from a bad state, and encryption with IAM protects the secrets in it."</p>
+<p><strong>The trap:</strong> S3 doesn't lock by itself. Terraform does, and only when <code>use_lockfile = true</code> is set.</p>
+</div></details>
+
+<details class="q" id="q2"><summary>2. The state bucket is created by Terraform, but Terraform needs it for the state. How do you solve that?</summary><div>
+<p class="say">"I use a small bootstrap stack. I create the bucket with local state, add the S3 backend block, and run <code>terraform init -migrate-state</code>. Then I check that the plan shows no changes."</p>
+<p><strong>The downside:</strong> the bucket now holds its own state, so before you delete it you must move that state back out.</p>
+<p><strong>Extra point:</strong> you do this once. Every other stack uses the same bucket with its own key.</p>
+</div></details>
+
+<details class="q" id="q3"><summary>3. How does native S3 locking work, and what did it replace?</summary><div>
+<p class="say">"Terraform creates a <code>.tflock</code> object next to the state with a conditional write, so only one run can hold it. Anyone else gets a lock error. When the command ends, Terraform deletes it. It replaced the DynamoDB lock table."</p>
+<p><strong>Extra point:</strong> <code>-lock-timeout=5m</code> makes Terraform keep trying instead of failing at once, which is useful in CI.</p>
+</div></details>
+
+<details class="q" id="q4"><summary>4. Every plan fails with "Error acquiring the state lock". What do you do?</summary><div>
+<p class="say">"I read the lock info: who, which operation and when. I confirm with that person or in CI that nothing is running. Only then I run <code>terraform force-unlock</code> with the lock ID, and I follow it with a plan to check for a half-finished apply."</p>
+<p><strong>The trap:</strong> suggesting <code>-lock=false</code>. It ignores the lock instead of removing it, so two runs can write the same state.</p>
+</div></details>
+
+<details class="q" id="q5"><summary>5. The state was overwritten with a bad version. How do you recover?</summary><div>
+<p class="say">"I stop all applies, get the last good version from S3 versioning, and push it back. Then I run a plan. Anything created after that version is missing from the state, so I import it instead of recreating it."</p>
+<p><strong>Extra point:</strong> keep the bad file. It may still list the IDs you need for the import.</p>
+</div></details>
+
+<details class="q" id="q6"><summary>6. Who should be able to read the state, and how do you protect it?</summary><div>
+<p class="say">"State can contain secrets in plain text, so I treat it like a secret. IAM limits each team to its own path, and only CI writes to production. The bucket is encrypted, private and HTTPS only, and I keep passwords out of the state where I can."</p>
+<p><strong>The trap:</strong> relying on <code>sensitive = true</code>. It hides a value on the screen, not in the state.</p>
+</div></details>
+
+<details class="q" id="q7"><summary>7. Why can't you use a variable in the backend block? What if each environment needs a different backend?</summary><div>
+<p class="say">"Terraform loads the backend before it evaluates variables, so the values must be static. I pass the ones that differ with <code>-backend-config</code>, or use a folder per environment, which makes it harder to apply to the wrong one."</p>
+<p><strong>The trap:</strong> with <code>-backend-config</code>, the folder remembers the last <code>init</code>. You can think you are in dev and apply to prod.</p>
+</div></details>
+
+<details class="q" id="q8"><summary>8. What is the difference between init -migrate-state and init -reconfigure?</summary><div>
+<p class="say">"Migrate-state copies my state to the new backend. Reconfigure ignores the old one and uses whatever is at the new location. After either one, I run a plan before I apply anything."</p>
+<p><strong>The trap:</strong> saying that <code>-reconfigure</code> always starts empty. If a state already exists at the new location, Terraform uses it.</p>
+</div></details>
+
+<details class="q" id="q9"><summary>9. prevent_destroy is set on one resource and you run terraform destroy. What happens to the others?</summary><div>
+<p class="say">"Nothing. The plan fails, so nothing is deleted at all."</p>
+<p><strong>The trap:</strong> it only stops Terraform. Someone can still delete the resource in the console, or remove the line from the code.</p>
+</div></details>
+</section>
+
+</main>
+</div>
+</body>
+</html>
